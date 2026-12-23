@@ -5,17 +5,20 @@ stub: declining when no supporting document exists is the behaviour the finished
 product needs too. Milestones 2 and 3 add the "answered" path around it.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
 app = FastAPI(title="AI Customer Support Agent")
 
 
 class ChatRequest(BaseModel):
     # The length cap limits what one request can cost once a paid model is attached.
-    question: str = Field(min_length=1, max_length=1000)
+    # Spaces are stripped before the length is checked, so a blank question is rejected.
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
 
 
 class Source(BaseModel):

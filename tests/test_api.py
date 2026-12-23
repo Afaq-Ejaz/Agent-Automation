@@ -29,3 +29,7 @@ def test_empty_question_is_rejected():
 
 def test_oversized_question_is_rejected():
     assert client.post("/chat", json={"question": "a" * 1001}).status_code == 422
+
+
+def test_question_of_only_spaces_is_rejected():
+    assert client.post("/chat", json={"question": "   "}).status_code == 422
