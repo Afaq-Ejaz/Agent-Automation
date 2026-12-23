@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*credentials*.json
+*service-account*.json
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+dist/
+
+# Local data
+qdrant_data/
+*.db
+
+# Private working notes, kept off GitHub
+/PLAN.md
+/CLAUDE.md
