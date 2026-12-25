@@ -46,7 +46,8 @@ def read_document(name: str, data: bytes) -> str:
         raise DocumentError(f"{name}: the file is damaged, locked or not readable.") from error
     if not text.strip():
         raise DocumentError(f"{name}: no text found. A scanned file needs a text version.")
-    return text.replace("\r\n", "\n")
+    # PostgreSQL cannot store the zero character, which some PDFs contain.
+    return text.replace("\r\n", "\n").replace("\0", "")
 
 
 def _read_word(data: bytes) -> str:

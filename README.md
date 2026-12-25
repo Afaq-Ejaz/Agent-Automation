@@ -3,8 +3,9 @@
 Answers customer questions from a business's own documents, cites the passage it
 used, and declines when no document supports an answer.
 
-**Status:** Milestone 5 of 8. The chat page answers from the documents and hands over to a
-person; it is not online yet, and the owner is not notified yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
+**Status:** working on Milestone 6 of 8. The chat page answers from the documents and hands
+over to a person, and the owner can change documents in the browser. It is not online yet, and
+the owner is not notified yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
 
 ## Run it (Windows)
 
@@ -17,15 +18,22 @@ From this folder:
 Open http://127.0.0.1:8000 for the chat page, or http://127.0.0.1:8000/docs for the API. The
 chat needs the documents loaded first, as below.
 
-## Load the documents
+## Change the documents in the browser
+
+Set `ADMIN_PASSWORD` in `.env`, open http://127.0.0.1:8000/admin and enter it. Documents can be
+added, replaced and deleted there, and the chat uses a change from the next question on. If
+`ACCESS_CODE` is also set, visitors must enter it to open the chat.
+
+## Load the documents from a folder
 
 Copy `.env.example` to `.env` and add a Gemini API key. Then load the files in
 `knowledge_base/` (Markdown, text, Word or PDF):
 
     .venv\Scripts\python backend\ingest.py
 
-Run it again after any change. Changed files replace their old version, and deleted files
-are removed. To measure how often search finds the right document:
+Run it again after any change. Changed files replace their old version, and documents that are
+not in the folder are removed, including any added in the browser. It refuses to run on the
+online database. To measure how often search finds the right document:
 
     .venv\Scripts\python evaluation\score_search.py
 
@@ -67,6 +75,7 @@ everything about a customer, use their email, phone number or conversation ID:
 | Route | Purpose |
 |---|---|
 | `GET /` | The chat page |
+| `GET /admin` | The owner's page for documents |
 | `GET /health` | Confirms the service is running |
 | `POST /chat` | Takes `question`; returns `status`, `answer`, `sources` and `conversation_id` |
 | `POST /contact` | Takes `name`, and `email` or `phone`; hands over to a person |

@@ -129,6 +129,7 @@ async function post(path, body) {
     body: JSON.stringify({ ...body, conversation_id: conversationId }),
     signal: AbortSignal.timeout(90_000),
   });
+  if (response.status === 401) location.reload();  // the access code has changed
   if (!response.ok) throw Object.assign(new Error("refused"), { status: response.status });
   const reply = await response.json();
   conversationId = reply.conversation_id ?? conversationId;

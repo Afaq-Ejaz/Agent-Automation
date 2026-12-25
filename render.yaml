@@ -1,0 +1,23 @@
+# Render setup. In Render: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: larkfield-support
+    runtime: python
+    plan: free # sleeps after 15 minutes; 0.5c-512mb stays awake (USD 7 a month in December 2026)
+    region: singapore # cannot be changed later; create the Neon database in the same place
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: "off" # deploy by hand, never just because of a push
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # Render asks for these. The site refuses to start if one is missing.
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

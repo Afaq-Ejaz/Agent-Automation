@@ -12,3 +12,10 @@ def sessions():
 @pytest.fixture
 def embedder():
     return FakeEmbedder()
+
+
+@pytest.fixture(autouse=True)
+def no_real_passwords(monkeypatch):
+    """Tests must not depend on the codes in the owner's .env file."""
+    for name in ("ACCESS_CODE", "ADMIN_PASSWORD", "RENDER"):
+        monkeypatch.delenv(name, raising=False)

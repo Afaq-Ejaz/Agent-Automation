@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents - Larkfield Tutoring Academy</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1rem; background: #f2f5f3; color: #17251f;
+    font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 44rem; margin: auto; }
+  h1 { margin: .5rem 0; font: 600 1.4rem/1.25 Georgia, serif; }
+  a { color: #1d5c46; }
+  form, li { background: #fff; border: 1px solid #cfd9d3; border-radius: .9rem; padding: 1rem; }
+  label { display: block; font-weight: 600; margin-bottom: .5rem; }
+  input { font: inherit; max-width: 100%; }
+  button { min-height: 2.75rem; padding: .4rem 1rem; font: inherit; cursor: pointer;
+    border: 1px solid #1d5c46; border-radius: .6rem; background: #fff; color: #1d5c46; }
+  form button { margin-top: .75rem; background: #1d5c46; color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid #d98a1f; outline-offset: 2px; }
+  ul { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .6rem; }
+  li { display: flex; gap: 1rem; justify-content: space-between; align-items: center;
+    overflow-wrap: anywhere; }
+  li button { flex: none; }
+  small { display: block; color: #52635b; }
+  #messages { white-space: pre-line; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/">Open the chat</a>
+  <h1>Documents</h1>
+  <p>The chat answers only from these documents. A change is used from the next question on.</p>
+  <form id="upload">
+    <label for="files">Add or replace documents</label>
+    <input id="files" type="file" multiple required accept=".md,.txt,.docx,.pdf">
+    <small>Word, PDF, text or Markdown, up to 5 MB each. To replace a document, choose a file
+      with the same name.</small>
+    <button id="send">Upload</button>
+  </form>
+  <p id="messages" role="status"></p>
+  <ul id="list" aria-label="Documents in use"></ul>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const say = (text) => { $("messages").textContent += text + "\n"; };
+
+async function call(path, options) {
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("No connection. Please try again.");
+  }
+  if (response.status === 401) location.reload();  // the pass has expired
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail ?? "Something went wrong. Please try again.");
+  return body;
+}
+
+async function showList() {
+  try {
+    const documents = await call("/admin/documents");
+    $("list").replaceChildren(...documents.map(row));
+    if (!documents.length) $("list").append(make("li", "No documents yet, so the chat cannot answer anything."));
+  } catch (error) {
+    say(`The list could not be loaded. ${error.message}`);
+  }
+}
+
+function row({ name, title, updated_at, passages }) {
+  const item = make("li", ""), text = make("div", title), remove = make("button", "Delete");
+  const updated = new Date(updated_at).toLocaleString();
+  text.append(make("small", `${name} | updated ${updated} | passages: ${passages}`));
+  remove.setAttribute("aria-label", `Delete ${name}`);
+  remove.onclick = async () => {
+    if (!confirm(`Delete ${name}? The chat will stop using it. This cannot be undone here.`)) return;
+    remove.disabled = true;
+    $("messages").textContent = "";
+    try {
+      await call(`/admin/documents/${encodeURIComponent(name)}`, { method: "DELETE" });
+      say(`${name}: deleted.`);
+    } catch (error) {
+      say(`${name}: not deleted. ${error.message}`);
+    }
+    showList();
+  };
+  item.append(text, remove);
+  return item;
+}
+
+$("upload").onsubmit = async (event) => {
+  event.preventDefault();
+  $("send").disabled = true;
+  $("messages").textContent = "";
+  for (const file of $("files").files) {
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const { changed } = await call("/admin/documents", { method: "POST", body });
+      say(`${file.name}: ${changed ? "saved." : "nothing had changed."}`);
+    } catch (error) {
+      say(`${file.name}: not saved. ${error.message}`);
+    }
+  }
+  $("upload").reset();
+  $("send").disabled = false;
+  showList();
+};
+
+showList();
+</script>
+</body>
+</html>

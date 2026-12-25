@@ -32,8 +32,11 @@ class Report:
 
 def ingest_document(sessions, embedder, name: str, data: bytes) -> bool:
     """Add a document, or replace its old version. Returns False if nothing changed."""
+    if len(name) > 255:
+        raise DocumentError("Use a shorter file name.")
     text = read_document(name, data)
     title, sections = split_document(name, text)
+    title = title[:255]
     if not sections:
         raise DocumentError(f"{name}: it has headings but no text under them.")
     # Taken from the passages, not the file, so better reading or splitting also counts as a change.
@@ -125,6 +128,10 @@ def _to_bytes(vector) -> bytes:
 
 
 def main() -> int:
+    if not settings.database_url().startswith("sqlite"):
+        # It would delete every document that the owner uploaded there.
+        print("Stopped: this is only for the laptop. Online, use the /admin page.")
+        return 1
     try:
         report = ingest_folder(
             open_database(settings.database_url()), GeminiEmbedder(), settings.KNOWLEDGE_BASE
