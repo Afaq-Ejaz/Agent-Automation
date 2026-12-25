@@ -2,7 +2,7 @@ import pytest
 
 import answers
 from ai import AIError
-from answers import Check, Draft, Message, Quote, Standalone, answer_question
+from answers import Check, Draft, Message, Quote, Understood, answer_question
 from fakes import FakeWriter
 from ingest import ingest_document
 
@@ -24,6 +24,7 @@ def documents(sessions, embedder, monkeypatch):
 
 
 def ask(sessions, embedder, writer, question=QUESTION, history=()):
+    writer.replies.setdefault(Understood, [Understood(intent="question", question="")])
     return answer_question(sessions, embedder, writer, question, list(history))
 
 
@@ -61,15 +62,15 @@ def test_draft_that_fails_a_check_twice_is_declined(sessions, embedder, draft, r
     assert (reply.status, reply.sources) == ("no_answer", [])
     assert reason in reply.reason
     assert draft.answer not in reply.answer
-    assert [schema for schema, _ in writer.calls] == [Draft, Draft]
+    assert [schema for schema, _ in writer.calls] == [Understood, Draft, Draft]
 
 
 def test_draft_that_fails_a_check_is_corrected_once(sessions, embedder):
     writer = FakeWriter(changed(answer="A lesson costs $30."), GOOD, SUPPORTED)
     reply = ask(sessions, embedder, writer)
     assert (reply.status, reply.answer) == ("answered", "A lesson costs $45.")
-    assert "$30" in writer.calls[1][1]  # the second request says what was wrong
-    assert [schema for schema, _ in writer.calls] == [Draft, Draft, Check]
+    assert "$30" in writer.calls[2][1]  # the second request says what was wrong
+    assert [schema for schema, _ in writer.calls] == [Understood, Draft, Draft, Check]
 
 
 @pytest.mark.parametrize("draft", [changed(answered=False), changed(answer="  ")])
@@ -77,7 +78,7 @@ def test_question_the_documents_do_not_answer_is_declined_at_once(sessions, embe
     writer = FakeWriter(draft)
     reply = ask(sessions, embedder, writer)
     assert (reply.status, reply.reason) == ("no_answer", "not in the documents")
-    assert len(writer.calls) == 1
+    assert len(writer.calls) == 2
 
 
 def test_fact_must_be_in_a_cited_passage_not_just_any_passage(sessions, embedder):
@@ -92,26 +93,33 @@ def test_promise_rejected_by_the_second_check_is_declined(sessions, embedder):
     reply = ask(sessions, embedder, writer)
     assert reply.status == "no_answer"
     assert "promises a pass" in reply.reason
-    assert len(writer.calls) == 2  # a refused claim gets no second chance
+    assert len(writer.calls) == 3  # a refused claim gets no second chance
 
 
-def test_unrelated_question_is_declined_without_using_the_ai(sessions, embedder):
+def test_unrelated_question_is_declined_without_a_draft(sessions, embedder):
     writer = FakeWriter()
     reply = ask(sessions, embedder, writer, "Zebra xylophone quantum?")
     assert reply.status == "no_answer"
-    assert writer.calls == []
+    assert [schema for schema, _ in writer.calls] == [Understood]
+
+
+@pytest.mark.parametrize("intent, status", [("person", "escalated"), ("small_talk", "answered")])
+def test_message_that_is_not_a_question_is_not_searched(sessions, embedder, intent, status):
+    writer = FakeWriter(Understood(intent=intent, question=""))
+    reply = ask(sessions, embedder, writer)
+    assert (reply.status, reply.sources, len(writer.calls)) == (status, [], 1)
 
 
 def test_follow_up_is_searched_as_a_complete_question(sessions, embedder):
-    writer = FakeWriter(Standalone(question=QUESTION), GOOD, SUPPORTED)
+    writer = FakeWriter(Understood(intent="question", question=QUESTION), GOOD, SUPPORTED)
     history = [Message(role="customer", text="Tell me about lessons")]
     assert ask(sessions, embedder, writer, "And the price?", history).status == "answered"
     schema, text = writer.calls[0]
-    assert schema is Standalone and "Tell me about lessons" in text and "And the price?" in text
+    assert schema is Understood and "Tell me about lessons" in text and "And the price?" in text
 
 
 def test_only_the_last_few_messages_are_used(sessions, embedder):
-    writer = FakeWriter(Standalone(question=QUESTION), GOOD, SUPPORTED)
+    writer = FakeWriter(Understood(intent="question", question=QUESTION), GOOD, SUPPORTED)
     history = [Message(role="customer", text=f"message-{i};") for i in range(10)]
     ask(sessions, embedder, writer, "And the price?", history)
     assert "message-3;" not in writer.calls[0][1] and "message-4;" in writer.calls[0][1]

@@ -3,8 +3,8 @@
 Answers customer questions from a business's own documents, cites the passage it
 used, and declines when no document supports an answer.
 
-**Status:** Milestone 3 of 8. The API answers from the documents; there is no chat page or
-handover to a person yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
+**Status:** Milestone 4 of 8. The API answers from the documents and hands over to a person;
+there is no chat page or notification to the owner yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
 
 ## Run it (Windows)
 
@@ -46,6 +46,17 @@ offers a person.
 4. A second AI request confirms that the passages support the whole answer, including any
    policy or promise.
 
+## Handover to a person
+
+The agent hands over when a customer asks for a person, accepts the offer of one, is upset, or
+gets no answer twice. It then stops answering, says that nobody has replied yet, and asks for
+a name and an email or phone number. Every message is saved, so a restart loses nothing.
+
+Emails and phone numbers are removed from messages before they are sent to the AI. To delete
+everything about a customer, use their email, phone number or conversation ID:
+
+    .venv\Scripts\python backend\conversations.py delete jane@example.com
+
 ## Test it
 
     .venv\Scripts\python -m pytest
@@ -55,7 +66,8 @@ offers a person.
 | Route | Purpose |
 |---|---|
 | `GET /health` | Confirms the service is running |
-| `POST /chat` | Takes `question` and optional `history`; returns `status`, `answer` and `sources` |
+| `POST /chat` | Takes `question`; returns `status`, `answer`, `sources` and `conversation_id` |
+| `POST /contact` | Takes `name`, and `email` or `phone`; hands over to a person |
 
 | `status` | Meaning |
 |---|---|
@@ -63,7 +75,7 @@ offers a person.
 | `no_answer` | The documents do not support an answer |
 | `unavailable` | Something failed, such as the AI service. Recorded in the log as a failure |
 | `limited` | The visitor or the day has reached its limit on questions |
-| `escalated` | Passed to a person (Milestone 4) |
+| `escalated` | Passed to a person, and the AI no longer answers |
 
-`history` is a list of `{"role": "customer" or "assistant", "text": "..."}`, oldest first, so
-that follow-ups such as "and for two people?" are understood.
+Send `conversation_id` back with the next message or contact details, so that follow-ups such
+as "and for two people?" are understood. Without it, a new conversation starts.

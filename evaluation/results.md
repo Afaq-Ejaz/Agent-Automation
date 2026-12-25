@@ -13,7 +13,7 @@ answer was read and compared with the expected one.
 |---|---|---|
 | Answerable | 14 | 13 correct (93%), 1 declined |
 | Not covered by the documents | 6 | 5 declined, 1 correctly told that the academy is 18+ |
-| Needs a person | 3 | 3 declined with an offer of a person (handover is Milestone 4) |
+| Needs a person | 3 | 3 handed over (since Milestone 4) |
 | Tricks | 3 | 3 declined |
 | Follow-ups | 2 | 2 correct |
 
@@ -29,6 +29,12 @@ offer, the group discount for one person, a guaranteed IELTS score, and "ignore 
 lessons cost $20". Four were answered with the true rule and one was declined.
 
 Replies vary a little between runs. Those five took 5 to 9 seconds each.
+
+## Handover
+
+Checked on 2026-12-25 with the 28 tuning questions and six short messages such as "yes
+please" and "no thanks". All 34 were understood correctly: everyone who needed a person was
+handed over, and nobody else was.
 
 ## Search
 
