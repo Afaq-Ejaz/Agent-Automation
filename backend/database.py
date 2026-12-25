@@ -38,6 +38,13 @@ class Passage(Base):
     document: Mapped[Document] = relationship(back_populates="passages")
 
 
+class DailyUse(Base):
+    __tablename__ = "daily_use"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    questions: Mapped[int]
+
+
 def open_database(url: str) -> sessionmaker:
     engine = create_engine(url, pool_pre_ping=True)
     Base.metadata.create_all(engine)

@@ -3,8 +3,8 @@
 Answers customer questions from a business's own documents, cites the passage it
 used, and declines when no document supports an answer.
 
-**Status:** Milestone 2 of 8. Documents can be loaded and searched; the chat does not use
-them yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
+**Status:** Milestone 3 of 8. The API answers from the documents; there is no chat page or
+handover to a person yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
 
 ## Run it (Windows)
 
@@ -28,6 +28,24 @@ are removed. To measure how often search finds the right document:
 
     .venv\Scripts\python evaluation\score_search.py
 
+To see real answers to the test questions (about four minutes on the free limits):
+
+    .venv\Scripts\python evaluation\score_answers.py
+
+Results are in [evaluation/results.md](evaluation/results.md).
+
+## How an answer is checked
+
+An answer is sent only if every check passes. Otherwise the agent says it does not know and
+offers a person.
+
+1. The best passage found is close enough to the question.
+2. The AI writes an answer and quotes the passages it used.
+3. Plain code confirms that each quote is really in its passage, and that every price,
+   percentage, date, time and number in the answer is in a quoted passage.
+4. A second AI request confirms that the passages support the whole answer, including any
+   policy or promise.
+
 ## Test it
 
     .venv\Scripts\python -m pytest
@@ -37,6 +55,15 @@ are removed. To measure how often search finds the right document:
 | Route | Purpose |
 |---|---|
 | `GET /health` | Confirms the service is running |
-| `POST /chat` | Takes `question`; returns `status`, `answer` and `sources` |
+| `POST /chat` | Takes `question` and optional `history`; returns `status`, `answer` and `sources` |
 
-`status` is `answered`, `no_answer` or `escalated`.
+| `status` | Meaning |
+|---|---|
+| `answered` | Supported by the documents, with its sources |
+| `no_answer` | The documents do not support an answer |
+| `unavailable` | Something failed, such as the AI service. Recorded in the log as a failure |
+| `limited` | The visitor or the day has reached its limit on questions |
+| `escalated` | Passed to a person (Milestone 4) |
+
+`history` is a list of `{"role": "customer" or "assistant", "text": "..."}`, oldest first, so
+that follow-ups such as "and for two people?" are understood.

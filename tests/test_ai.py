@@ -1,8 +1,9 @@
 from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
 
-from ai import AIError, GeminiEmbedder
+from ai import AIError, GeminiEmbedder, GeminiWriter
 
 
 class FakeModels:
@@ -57,3 +58,38 @@ def test_missing_key_is_explained(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(AIError, match="GEMINI_API_KEY"):
         GeminiEmbedder()
+
+
+class Word(BaseModel):
+    word: str
+
+
+def make_writer(parsed=None, error=None):
+    calls = []
+
+    def generate_content(model, contents, config):
+        calls.append((contents, config))
+        if error:
+            raise error
+        return SimpleNamespace(parsed=parsed)
+
+    models = SimpleNamespace(generate_content=generate_content)
+    return GeminiWriter(client=SimpleNamespace(models=models)), calls
+
+
+def test_writer_returns_the_requested_shape():
+    writer, calls = make_writer(parsed=Word(word="hi"))
+    assert writer.generate("Be brief.", "Say hi", Word) == Word(word="hi")
+    contents, config = calls[0]
+    assert contents == "Say hi"
+    assert (config.system_instruction, config.response_schema) == ("Be brief.", Word)
+
+
+def test_blocked_or_broken_reply_becomes_an_error():
+    with pytest.raises(AIError):
+        make_writer(parsed=None)[0].generate("", "", Word)
+
+
+def test_writer_failure_becomes_one_clear_error():
+    with pytest.raises(AIError, match="down"):
+        make_writer(error=ConnectionError("down"))[0].generate("", "", Word)
