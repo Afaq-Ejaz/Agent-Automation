@@ -20,4 +20,5 @@ due at least 2 days before the first lesson.
 ## Discounts
 
 Two people who enrol together on the same group course each get 10% off. This is the only
-discount we offer, and it cannot be combined with a lesson pack.
+discount we offer, and it does not apply to lesson packs. Separately, if you book a 10-lesson
+pack within 14 days of a trial lesson, the $10 trial fee comes off its price.

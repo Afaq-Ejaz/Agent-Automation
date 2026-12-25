@@ -7,6 +7,7 @@ and documents whose file is gone are removed.
 """
 
 import hashlib
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,7 +18,7 @@ from sqlalchemy import select
 import settings
 from ai import AIError, GeminiEmbedder
 from database import Document, Passage, open_database
-from documents import MAX_CHARS, SUPPORTED, DocumentError, read_document, split_document
+from documents import SUPPORTED, DocumentError, read_document, split_document
 
 
 @dataclass
@@ -26,20 +27,23 @@ class Report:
     unchanged: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     failed: dict[str, str] = field(default_factory=dict)
+    skipped: list[str] = field(default_factory=list)
 
 
 def ingest_document(sessions, embedder, name: str, data: bytes) -> bool:
     """Add a document, or replace its old version. Returns False if nothing changed."""
     text = read_document(name, data)
-    fingerprint = hashlib.sha256(f"{embedder.name}|{MAX_CHARS}|{text}".encode()).hexdigest()
+    title, sections = split_document(name, text)
+    if not sections:
+        raise DocumentError(f"{name}: it has headings but no text under them.")
+    # Taken from the passages, not the file, so better reading or splitting also counts as a change.
+    content = [embedder.name, title, [(s.heading, s.text) for s in sections]]
+    fingerprint = hashlib.sha256(json.dumps(content).encode()).hexdigest()
     with sessions() as session:
         old = session.scalar(select(Document).where(Document.name == name))
         if old and old.fingerprint == fingerprint:
             return False
 
-    title, sections = split_document(name, text)
-    if not sections:
-        raise DocumentError(f"{name}: it has headings but no text under them.")
     # Embed before touching the database, so a failure leaves the old version in place.
     vectors = embedder.embed_documents([(f"{title} - {s.heading}", s.text) for s in sections])
 
@@ -71,24 +75,47 @@ def delete_document(sessions, name: str) -> bool:
 
 
 def ingest_folder(sessions, embedder, folder: Path) -> Report:
-    files = sorted(p for p in Path(folder).glob("*") if p.suffix.lower() in SUPPORTED)
+    files = sorted(
+        path
+        for path in Path(folder).glob("*")
+        if path.suffix.lower() in SUPPORTED and not _is_temporary(path)
+    )
     if not files:
         # Most likely a wrong path. Carrying on would delete every document.
         raise DocumentError(f"No documents found in {folder}.")
-    report = Report()
+    report = Report(skipped=_not_loaded(Path(folder)))
+
+    # Remove first: if the AI fails below, customers must not get a withdrawn document.
+    with sessions() as session:
+        stored = session.scalars(select(Document.name).order_by(Document.name)).all()
+    for name in stored:
+        if name not in {path.name for path in files}:
+            delete_document(sessions, name)
+            report.removed.append(name)
+
     for path in files:
         try:
             changed = ingest_document(sessions, embedder, path.name, path.read_bytes())
             (report.updated if changed else report.unchanged).append(path.name)
         except DocumentError as error:
             report.failed[path.name] = str(error)
-
-    with sessions() as session:
-        stored = session.scalars(select(Document.name).order_by(Document.name)).all()
-    for name in set(stored) - {path.name for path in files}:
-        delete_document(sessions, name)
-        report.removed.append(name)
     return report
+
+
+def _is_temporary(path: Path) -> bool:
+    """Hidden files, and the ~$ files Word makes while a document is open."""
+    return path.name.startswith((".", "~$"))
+
+
+def _not_loaded(folder: Path) -> list[str]:
+    """Files the owner may expect to be loaded: wrong type, or inside a subfolder."""
+    return sorted(
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*")
+        if path.is_file()
+        and not _is_temporary(path)
+        and (path.parent != folder or path.suffix.lower() not in SUPPORTED)
+    )
 
 
 def _to_bytes(vector) -> bytes:
@@ -104,12 +131,15 @@ def main() -> int:
         )
     except (AIError, DocumentError) as error:
         print(f"Stopped: {error}")
+        print("Documents not reached yet keep their old version. Run this again to finish.")
         return 1
     for label in ("updated", "unchanged", "removed"):
         names = getattr(report, label)
         print(f"{label:>9}: {len(names)}  {', '.join(names)}")
     for message in report.failed.values():
         print(f"   failed: {message}")
+    for name in report.skipped:
+        print(f"  skipped: {name} (use {', '.join(sorted(SUPPORTED))}, not in a subfolder)")
     return 1 if report.failed else 0
 
 

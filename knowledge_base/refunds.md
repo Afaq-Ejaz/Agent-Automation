@@ -11,6 +11,11 @@ no refund.
 Unused lessons in a 10-lesson pack can be refunded within 30 days of purchase. Lessons
 already taken are charged at the single-lesson price of $45, and we refund the rest.
 
+## Exam preparation course
+
+Unused lessons in the exam preparation course can be refunded within 30 days of purchase.
+Lessons already taken are charged at the single-lesson price of $45, and we refund the rest.
+
 ## How refunds are paid
 
 Refunds go back to the original payment method within 10 working days. Email the office with

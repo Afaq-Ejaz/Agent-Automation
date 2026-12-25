@@ -1,8 +1,9 @@
-"""Customer support API - Milestone 1.
+"""Customer support API.
 
-There is no knowledge base yet, so /chat declines every question. That is not a
-stub: declining when no supporting document exists is the behaviour the finished
-product needs too. Milestones 2 and 3 add the "answered" path around it.
+Documents can be loaded and searched, but /chat does not use them yet, so it declines
+every question. That is not a stub: declining when no document supports an answer is
+the behaviour the finished product needs too. Milestone 3 adds the "answered" path
+around it.
 """
 
 from typing import Annotated, Literal
