@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Larkfield Tutoring Academy - Support</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --page: #f2f5f3; --card: #fff; --ink: #17251f; --quiet: #52635b;
+    --green: #1d5c46; --line: #cfd9d3; --alert: #8c2f16;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+    background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  header, footer { position: sticky; background: var(--card); padding: .75rem 1rem; z-index: 1; }
+  header { top: 0; border-bottom: 1px solid var(--line); }
+  footer { bottom: 0; border-top: 1px solid var(--line); }
+  header > div, footer > *, main { width: 100%; max-width: 44rem; margin-inline: auto; }
+  header > div { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font: 600 1.15rem/1.25 Georgia, serif; }
+  h2 { margin: 0 0 .5rem; font: 600 1.25rem/1.25 Georgia, serif; }
+  main { flex: 1; max-width: 46rem; padding: 1rem; }
+  .notice { margin: 0 0 1rem; color: var(--quiet); font-size: .9rem; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+  li { max-width: 85%; padding: .65rem .9rem; border-radius: .9rem; justify-self: start;
+    background: var(--card); border: 1px solid var(--line); overflow-wrap: anywhere;
+    scroll-margin-block: 5rem 11rem; }
+  li p { margin: 0; white-space: pre-line; }
+  .customer { justify-self: end; background: var(--green); border-color: var(--green); color: #fff; }
+  .waiting { color: var(--quiet); }
+  .unsent, .unavailable, .limited { border-color: var(--alert); }
+  details { margin-top: .5rem; font-size: .9rem; }
+  summary { cursor: pointer; color: var(--green); padding-block: .2rem; }
+  blockquote { margin: .25rem 0 0; padding-left: .75rem; border-left: 3px solid var(--line);
+    white-space: pre-line; color: var(--quiet); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { min-height: 2.75rem; padding: .4rem 1rem; border-radius: .6rem; cursor: pointer;
+    border: 1px solid var(--green); background: var(--card); color: var(--green); }
+  button.main { background: var(--green); color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid #d98a1f; outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  #handover { margin-bottom: .6rem; font-weight: 600; }
+  #ask { display: flex; gap: .5rem; align-items: end; }
+  input, textarea { width: 100%; padding: .6rem .75rem; border: 1px solid #75877e;
+    border-radius: .6rem; background: var(--card); }
+  textarea { resize: none; min-height: 2.75rem; max-height: 9rem; field-sizing: content; }
+  dialog { width: min(26rem, calc(100vw - 2rem)); padding: 1.25rem; color: inherit;
+    border: 1px solid var(--line); border-radius: .9rem; }
+  dialog::backdrop { background: rgb(23 37 31 / .5); }
+  dialog p { margin: 0 0 .75rem; }
+  dialog label { display: block; margin-top: .75rem; font-weight: 600; }
+  #problem { margin: .75rem 0 0; color: var(--alert); }
+  .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Larkfield Tutoring Academy</h1>
+  <button type="button" id="open-details">Leave your details</button>
+</div></header>
+
+<main>
+  <p class="notice">This is a demo for adults (18+). An AI answers from the documents of a
+    fictional business. Please do not enter private information.</p>
+  <ol id="log" role="log" aria-label="Conversation">
+    <li><p>Hello! Ask me about lessons, prices, times or refunds. I show where each answer comes from.</p></li>
+  </ol>
+  <div id="suggestions" class="row" role="group" aria-label="Suggested questions">
+    <button type="button">How much is a one-to-one lesson?</button>
+    <button type="button">When are the group classes?</button>
+    <button type="button">Can I get a refund on a group course?</button>
+    <button type="button">Do you offer trial lessons?</button>
+  </div>
+</main>
+
+<footer>
+  <div id="handover" hidden>A person will take over from here. The AI no longer answers in this chat.</div>
+  <form id="ask">
+    <label for="question" class="hidden-label">Your question</label>
+    <textarea id="question" rows="1" maxlength="1000" placeholder="Type your question" required></textarea>
+    <button class="main" id="send">Send</button>
+  </form>
+</footer>
+
+<dialog id="details" aria-labelledby="details-title">
+  <form id="contact">
+    <h2 id="details-title">Leave your details</h2>
+    <p>A person from our team will reply to you. We use your details only for that. After this,
+      the AI stops answering in this chat.</p>
+    <label for="name">Name</label>
+    <input id="name" autocomplete="name" maxlength="100" pattern=".*\S.*" required>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" maxlength="254">
+    <label for="phone">Or phone</label>
+    <input id="phone" type="tel" autocomplete="tel" maxlength="40"
+      pattern="\+?\(?\d([ \(\)\.\-]*\d){6,}" title="At least 7 digits, such as +1 555 010 9999">
+    <p id="problem" role="alert"></p>
+    <div class="row">
+      <button class="main" id="save">Send details</button>
+      <button type="button" id="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let conversationId = null, busy = false, detailsLeft = false;
+
+function make(tag, text = "", className = "") {
+  // textContent, never innerHTML: messages must not be able to run code.
+  return Object.assign(document.createElement(tag), { textContent: text, className });
+}
+
+function addMessage(kind, text) {
+  const item = make("li", "", kind);
+  item.append(make("span", kind === "customer" ? "You: " : "Assistant: ", "hidden-label"), make("p", text));
+  $("log").append(item);
+  item.scrollIntoView({ block: "nearest" });
+  return item;
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, conversation_id: conversationId }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!response.ok) throw Object.assign(new Error("refused"), { status: response.status });
+  const reply = await response.json();
+  conversationId = reply.conversation_id ?? conversationId;
+  return reply;
+}
+
+async function ask(question) {
+  busy = $("send").disabled = true;
+  $("suggestions").hidden = true;
+  const waiting = addMessage("waiting", "Looking in our documents...");
+  const slow = setTimeout(() => {
+    waiting.lastChild.textContent = "Still working on it. This can take up to a minute.";
+  }, 6000);
+  let reply;
+  try {
+    reply = await post("/chat", { question });
+  } catch {
+    reply = { status: "unsent", sources: [],
+      answer: "Sorry, I could not get a reply. Please check your connection and try again." };
+  }
+  clearTimeout(slow);
+  waiting.remove();
+  busy = $("send").disabled = false;
+  showReply(reply, question);
+}
+
+function showReply({ status, answer, sources }, question) {
+  const item = addMessage(status, answer);
+  for (const source of sources) {
+    const details = make("details");
+    const name = source.heading === source.document ? source.document : `${source.document}: ${source.heading}`;
+    details.append(make("summary", `Source: ${name}`), make("blockquote", readable(source.passage)));
+    item.append(details);
+  }
+  const actions = make("div", "", "row");
+  if (status === "unsent" || status === "unavailable") {
+    const retry = make("button", "Try again");
+    retry.onclick = () => { item.remove(); $("question").focus(); ask(question); };
+    actions.append(retry);
+  }
+  if (["no_answer", "unavailable", "limited", "escalated"].includes(status) && !detailsLeft) {
+    const leave = make("button", "Leave your details");
+    leave.onclick = openDetails;
+    actions.append(leave);
+  }
+  if (actions.childElementCount) item.append(actions);
+  if (status === "escalated") $("handover").hidden = false;
+  item.scrollIntoView({ block: "nearest" });
+}
+
+// Documents may hold Markdown tables: show the cells without the table marks.
+const readable = (text) => text.replace(/^\|[ |:-]+\|\n?/gm, "")
+  .replace(/^\| ?(.*?) ?\|$/gm, (_, cells) => cells.replaceAll(" | ", ", "));
+
+function send(question) {
+  if (busy || !question.trim()) return;
+  addMessage("customer", question.trim());
+  ask(question.trim());
+}
+
+$("ask").onsubmit = (event) => {
+  event.preventDefault();
+  if (busy) return;
+  send($("question").value);
+  $("question").value = "";
+};
+$("question").onkeydown = (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $("ask").requestSubmit();
+  }
+};
+$("suggestions").onclick = (event) => {
+  if (event.target.tagName !== "BUTTON") return;
+  $("question").focus();
+  send(event.target.textContent);
+};
+
+function openDetails() {
+  $("problem").textContent = "";
+  $("details").showModal();
+}
+$("open-details").onclick = openDetails;
+$("cancel").onclick = () => $("details").close();
+
+const needOne = () => $("email").setCustomValidity(
+  $("email").value || $("phone").value ? "" : "Give an email address or a phone number.");
+$("email").oninput = $("phone").oninput = needOne;
+needOne();
+
+$("contact").onsubmit = async (event) => {
+  event.preventDefault();
+  $("problem").textContent = "";
+  $("save").disabled = true;
+  try {
+    const reply = await post("/contact", {
+      name: $("name").value, email: $("email").value || null, phone: $("phone").value.trim() || null,
+    });
+    detailsLeft = true;
+    $("suggestions").hidden = true;
+    $("details").close();
+    showReply(reply);
+  } catch (error) {
+    $("problem").textContent = {
+      422: "Please check your email address or phone number.",
+      429: "Too many tries. Please wait a minute.",
+    }[error.status] ?? "Your details were not saved. Please check your connection and try again.";
+  }
+  $("save").disabled = false;
+};
+</script>
+</body>
+</html>

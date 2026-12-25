@@ -3,8 +3,8 @@
 Answers customer questions from a business's own documents, cites the passage it
 used, and declines when no document supports an answer.
 
-**Status:** Milestone 4 of 8. The API answers from the documents and hands over to a person;
-there is no chat page or notification to the owner yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
+**Status:** Milestone 5 of 8. The chat page answers from the documents and hands over to a
+person; it is not online yet, and the owner is not notified yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
 
 ## Run it (Windows)
 
@@ -14,7 +14,8 @@ From this folder:
     .venv\Scripts\python -m pip install -r backend\requirements.txt
     .venv\Scripts\python -m uvicorn main:app --app-dir backend --reload
 
-Open http://127.0.0.1:8000/docs to try the API in the browser.
+Open http://127.0.0.1:8000 for the chat page, or http://127.0.0.1:8000/docs for the API. The
+chat needs the documents loaded first, as below.
 
 ## Load the documents
 
@@ -65,6 +66,7 @@ everything about a customer, use their email, phone number or conversation ID:
 
 | Route | Purpose |
 |---|---|
+| `GET /` | The chat page |
 | `GET /health` | Confirms the service is running |
 | `POST /chat` | Takes `question`; returns `status`, `answer`, `sources` and `conversation_id` |
 | `POST /contact` | Takes `name`, and `email` or `phone`; hands over to a person |

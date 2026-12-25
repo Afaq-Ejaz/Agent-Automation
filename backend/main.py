@@ -7,6 +7,7 @@ from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, StringConstraints, model_validator
 
 import settings
@@ -112,6 +113,11 @@ def _build_support() -> Support:
         visitors=VisitorLimit(VISITOR_LIMITS),
         daily_limit=settings.daily_question_limit(),
     )
+
+
+@app.get("/", include_in_schema=False)
+def page() -> FileResponse:
+    return FileResponse(settings.PROJECT / "frontend" / "index.html")
 
 
 @app.get("/health")

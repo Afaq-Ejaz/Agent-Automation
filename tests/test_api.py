@@ -52,6 +52,13 @@ def test_health():
     assert response.json() == {"status": "ok"}
 
 
+def test_chat_page_is_served():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "18+" in response.text and "Leave your details" in response.text
+
+
 def test_answer_comes_with_its_source(support):
     body = ask()
     assert len(body.pop("conversation_id")) > 20  # too long to guess
