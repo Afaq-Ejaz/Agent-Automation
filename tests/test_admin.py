@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 import ingest
 import main
@@ -70,6 +71,18 @@ def test_wrong_codes_are_refused_and_limited(support):
     assert response.status_code == 401 and "not right" in response.text
     assert client.get("/", headers={"cookie": "pass=é".encode()}).status_code == 401
     assert [enter("wrong")[1].status_code for _ in range(5)] == [401] * 4 + [429]
+
+
+def test_faked_address_does_not_get_around_the_limit(support):
+    # As on Render: uvicorn believes X-Forwarded-For, which the visitor can write.
+    online = TestClient(ProxyHeadersMiddleware(main.app, trusted_hosts="*"))
+
+    def guess(number, address):
+        headers = {"x-forwarded-for": f"203.0.113.{number}", "cf-connecting-ip": address}
+        return online.post("/enter", data={"code": "wrong"}, headers=headers).status_code
+
+    assert [guess(n, "198.51.100.1") for n in range(6)] == [401] * 5 + [429]
+    assert guess(7, "198.51.100.2") == 401  # another visitor is not blocked
 
 
 def test_without_a_password_nobody_is_the_owner(support, monkeypatch):

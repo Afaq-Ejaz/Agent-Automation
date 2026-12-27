@@ -262,7 +262,10 @@ def contact(body: ContactRequest, request: Request) -> ChatResponse:
 
 
 def _visitor(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    # Cloudflare, in front of Render, sets this and refuses visitors who send it themselves.
+    # request.client comes from X-Forwarded-For there, which a visitor can fake.
+    address = request.headers.get("cf-connecting-ip")
+    return address or (request.client.host if request.client else "unknown")
 
 
 def _reply(service: Support, turn: Turn, question: str) -> Reply:
