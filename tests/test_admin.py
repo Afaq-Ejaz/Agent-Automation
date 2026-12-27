@@ -37,6 +37,7 @@ def test_visitor_needs_the_access_code(support):
     stranger = TestClient(main.app)
     page = stranger.get("/")
     assert page.status_code == 401 and "Access code" in page.text
+    assert "18+" in page.text and "private information" in page.text
     for path in ("/docs", "/openapi.json", "/admin", "/admin/documents"):
         assert stranger.get(path).status_code == 401
     for path in ("/chat", "/contact"):

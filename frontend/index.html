@@ -22,7 +22,9 @@
   h1 { margin: 0; font: 600 1.15rem/1.25 Georgia, serif; }
   h2 { margin: 0 0 .5rem; font: 600 1.25rem/1.25 Georgia, serif; }
   main { flex: 1; max-width: 46rem; padding: 1rem; }
-  .notice { margin: 0 0 1rem; color: var(--quiet); font-size: .9rem; }
+  h1 small { display: block; color: var(--quiet); font: .85rem/1.4 system-ui, sans-serif; }
+  #open-details { flex: none; }
+  #suggestions button { border-radius: 999px; text-align: start; }
   ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
   li { max-width: 85%; padding: .65rem .9rem; border-radius: .9rem; justify-self: start;
     background: var(--card); border: 1px solid var(--line); overflow-wrap: anywhere;
@@ -30,6 +32,10 @@
   li p { margin: 0; white-space: pre-line; }
   .customer { justify-self: end; background: var(--green); border-color: var(--green); color: #fff; }
   .waiting { color: var(--quiet); }
+  .waiting p::after { content: "..."; display: inline-block; overflow: hidden;
+    vertical-align: bottom; animation: dots 1.2s steps(4, jump-none) infinite; }
+  @keyframes dots { from { width: 0; } to { width: 1em; } }
+  @media (prefers-reduced-motion: reduce) { .waiting p::after { animation: none; } }
   .unsent, .unavailable, .limited { border-color: var(--alert); }
   details { margin-top: .5rem; font-size: .9rem; }
   summary { cursor: pointer; color: var(--green); padding-block: .2rem; }
@@ -42,7 +48,9 @@
   button:disabled { opacity: .55; cursor: default; }
   :focus-visible { outline: 3px solid #d98a1f; outline-offset: 2px; }
   .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
-  #handover { margin-bottom: .6rem; font-weight: 600; }
+  #handover { margin-bottom: .6rem; font-weight: 600; display: flex; gap: .75rem;
+    align-items: center; justify-content: space-between; }
+  #new-chat { flex: none; }
   #ask { display: flex; gap: .5rem; align-items: end; }
   input, textarea { width: 100%; padding: .6rem .75rem; border: 1px solid #75877e;
     border-radius: .6rem; background: var(--card); }
@@ -58,15 +66,13 @@
 </head>
 <body>
 <header><div>
-  <h1>Larkfield Tutoring Academy</h1>
-  <button type="button" id="open-details">Leave your details</button>
+  <h1>Larkfield Tutoring Academy <small>AI support assistant</small></h1>
+  <button type="button" id="open-details">Contact us</button>
 </div></header>
 
 <main>
-  <p class="notice">This is a demo for adults (18+). An AI answers from the documents of a
-    fictional business. Please do not enter private information.</p>
   <ol id="log" role="log" aria-label="Conversation">
-    <li><p>Hello! Ask me about lessons, prices, times or refunds. I show where each answer comes from.</p></li>
+    <li><p>Hello! I'm the academy's AI assistant. Ask me about lessons, prices, times or refunds, or choose a question below.</p></li>
   </ol>
   <div id="suggestions" class="row" role="group" aria-label="Suggested questions">
     <button type="button">How much is a one-to-one lesson?</button>
@@ -77,7 +83,10 @@
 </main>
 
 <footer>
-  <div id="handover" hidden>A person will take over from here. The AI no longer answers in this chat.</div>
+  <div id="handover" hidden>
+    <span>A person will take over from here. The AI no longer answers in this chat.</span>
+    <button type="button" id="new-chat">New chat</button>
+  </div>
   <form id="ask">
     <label for="question" class="hidden-label">Your question</label>
     <textarea id="question" rows="1" maxlength="1000" placeholder="Type your question" required></textarea>
@@ -139,9 +148,9 @@ async function post(path, body) {
 async function ask(question) {
   busy = $("send").disabled = true;
   $("suggestions").hidden = true;
-  const waiting = addMessage("waiting", "Looking in our documents...");
+  const waiting = addMessage("waiting", "Looking in our documents");
   const slow = setTimeout(() => {
-    waiting.lastChild.textContent = "Still working on it. This can take up to a minute.";
+    waiting.lastChild.textContent = "Still working on it, this can take up to a minute";
   }, 6000);
   let reply;
   try {
@@ -167,7 +176,7 @@ function showReply({ status, answer, sources }, question) {
   const actions = make("div", "", "row");
   if (status === "unsent" || status === "unavailable") {
     const retry = make("button", "Try again");
-    retry.onclick = () => { item.remove(); $("question").focus(); ask(question); };
+    retry.onclick = () => { item.remove(); focusQuestion(); ask(question); };
     actions.append(retry);
   }
   if (["no_answer", "unavailable", "limited", "escalated"].includes(status) && !detailsLeft) {
@@ -177,6 +186,7 @@ function showReply({ status, answer, sources }, question) {
   }
   if (actions.childElementCount) item.append(actions);
   if (status === "escalated") $("handover").hidden = false;
+  $("suggestions").hidden = status !== "answered" || !$("suggestions").childElementCount;
   item.scrollIntoView({ block: "nearest" });
 }
 
@@ -204,9 +214,18 @@ $("question").onkeydown = (event) => {
 };
 $("suggestions").onclick = (event) => {
   if (event.target.tagName !== "BUTTON") return;
-  $("question").focus();
+  if (busy) return;
+  focusQuestion();
+  event.target.remove();
   send(event.target.textContent);
 };
+$("new-chat").onclick = () => location.reload();
+
+// The pressed button disappears, so keyboard users need a new place to continue from. On a
+// phone this would open the keyboard on top of the answer.
+function focusQuestion() {
+  if (matchMedia("(pointer: fine)").matches) $("question").focus();
+}
 
 function openDetails() {
   $("problem").textContent = "";
@@ -229,7 +248,6 @@ $("contact").onsubmit = async (event) => {
       name: $("name").value, email: $("email").value || null, phone: $("phone").value.trim() || null,
     });
     detailsLeft = true;
-    $("suggestions").hidden = true;
     $("details").close();
     showReply(reply);
   } catch (error) {

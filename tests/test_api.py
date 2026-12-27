@@ -56,7 +56,7 @@ def test_chat_page_is_served():
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "18+" in response.text and "Leave your details" in response.text
+    assert "AI assistant" in response.text and "Leave your details" in response.text
 
 
 def test_answer_comes_with_its_source(support):
