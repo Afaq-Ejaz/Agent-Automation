@@ -12,6 +12,7 @@ const SECRET = '';
 const COLUMNS = ['Started', 'Needs a person', 'Name', 'Email', 'Phone', 'Messages', 'Email sent', 'ID'];
 const EMAIL_SENT = COLUMNS.indexOf('Email sent') + 1;
 const ID = COLUMNS.indexOf('ID') + 1;
+const EMAILS_A_DAY = 20; // so that nobody can flood your inbox
 
 function doPost(event) {
   let enquiry;
@@ -61,14 +62,23 @@ function save(enquiry) {
 
   if (enquiry.name && !emailSent) {
     SpreadsheetApp.flush(); // keep the row even if the email fails
-    MailApp.sendEmail(
-      Session.getEffectiveUser().getEmail(),
-      'A customer is waiting for a reply',
-      enquiry.name + ' asked for a person and left their details.\n\n' +
-        'See the enquiry: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl()
-    );
-    sheet.getRange(row, EMAIL_SENT).setValue(new Date());
+    sheet.getRange(row, EMAIL_SENT).setValue(sendEmail(sheet));
   }
+}
+
+/** Only ever writes to you, and holds nothing the customer typed, such as a harmful link. */
+function sendEmail(sheet) {
+  const now = new Date();
+  const sent = sheet.getRange(1, EMAIL_SENT, sheet.getLastRow(), 1).getValues();
+  const today = sent.filter(([when]) => when instanceof Date && now - when < 24 * 60 * 60 * 1000);
+  if (today.length >= EMAILS_A_DAY) return 'Not sent: daily limit';
+  MailApp.sendEmail(
+    Session.getEffectiveUser().getEmail(),
+    'A customer is waiting for a reply',
+    'A customer left their details for a person to reply.\n\n' +
+      'See your sheet: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl()
+  );
+  return now;
 }
 
 function findRow(sheet, id) {

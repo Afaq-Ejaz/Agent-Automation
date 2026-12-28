@@ -1,7 +1,7 @@
 # See enquiries in a Google Sheet
 
 Each conversation becomes one row in your sheet. When a customer leaves their details, you also
-get one email. It is free, and optional: without it the chat works as before.
+get one email, at most 20 a day. It is free, and optional: without it the chat works as before.
 
 ## Set it up (about 10 minutes)
 
@@ -34,8 +34,9 @@ email should arrive within a few seconds.
 - You can sort the rows and add your own columns to the right, such as "Replied".
 - If Google is down, enquiries wait in the database and are sent within about five minutes of it
   coming back. If the site was asleep, they are sent when it wakes up.
-- Deleting a customer's data with `conversations.py delete` also removes their row. Emails you
-  already received stay in your mailbox, and they contain only the customer's name.
+- Deleting a customer's data with `conversations.py delete` also removes their row. The emails
+  hold no customer details.
+- Do not open links that a customer typed in the sheet unless you trust them.
 - Share the sheet only with people who may see customers' details. Anyone who can edit it can
   also read the secret.
 - After changing the script, choose **Deploy > Manage deployments > Edit > New version**. The
