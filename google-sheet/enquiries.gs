@@ -12,7 +12,7 @@ const SECRET = '';
 const COLUMNS = ['Started', 'Needs a person', 'Name', 'Email', 'Phone', 'Messages', 'Email sent', 'ID'];
 const EMAIL_SENT = COLUMNS.indexOf('Email sent') + 1;
 const ID = COLUMNS.indexOf('ID') + 1;
-const EMAILS_A_DAY = 20; // so that nobody can flood your inbox
+const EMAILS_A_DAY = 10; // so that nobody can flood your inbox
 
 function doPost(event) {
   let enquiry;

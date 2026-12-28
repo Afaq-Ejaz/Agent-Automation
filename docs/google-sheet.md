@@ -1,7 +1,7 @@
 # See enquiries in a Google Sheet
 
 Each conversation becomes one row in your sheet. When a customer leaves their details, you also
-get one email, at most 20 a day. It is free, and optional: without it the chat works as before.
+get one email, at most 10 a day. It is free, and optional: without it the chat works as before.
 
 ## Set it up (about 10 minutes)
 
