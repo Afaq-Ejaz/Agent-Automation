@@ -32,7 +32,7 @@
   li p { margin: 0; white-space: pre-line; }
   .customer { justify-self: end; background: var(--green); border-color: var(--green); color: #fff; }
   .waiting { color: var(--quiet); }
-  .waiting p::after { content: "..."; display: inline-block; overflow: hidden;
+  .waiting p::after { content: "..."; display: inline-block; overflow: hidden; white-space: nowrap;
     vertical-align: bottom; animation: dots 1.2s steps(4, jump-none) infinite; }
   @keyframes dots { from { width: 0; } to { width: 1em; } }
   @media (prefers-reduced-motion: reduce) { .waiting p::after { animation: none; } }
@@ -190,8 +190,10 @@ function showReply({ status, answer, sources }, question) {
   item.scrollIntoView({ block: "nearest" });
 }
 
-// Documents may hold Markdown tables: show the cells without the table marks.
-const readable = (text) => text.replace(/^\|[ |:-]+\|\n?/gm, "")
+// Documents may hold Markdown tables: show the cells without the table marks. A long line that
+// runs on was only wrapped by the editor; short lines and lists keep their breaks.
+const readable = (text) => text.replace(/^(?!\|)(.{60,})\n(?!\s|[|*#-]|\d+\. )/gm, "$1 ")
+  .replace(/^\|[ |:-]+\|\n?/gm, "")
   .replace(/^\| ?(.*?) ?\|$/gm, (_, cells) => cells.replaceAll(" | ", ", "));
 
 function send(question) {
