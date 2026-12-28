@@ -1,4 +1,6 @@
 import logging
+import queue
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -7,6 +9,7 @@ from fastapi.testclient import TestClient
 
 import answers
 import main
+import sheet
 from ai import AIError
 from answers import Check, Draft, Quote, Understood
 from conversations import delete_customer
@@ -155,6 +158,17 @@ def saved(support, conversation_id):
     with support.sessions() as session:
         messages = session.get(Conversation, conversation_id).messages
         return [(m.role, m.status, m.text) for m in messages]
+
+
+def test_details_reach_the_owners_sheet_while_the_site_runs(support, monkeypatch):
+    received = queue.Queue()
+    monkeypatch.setenv("SHEET_URL", "https://script.google.com/macros/s/test/exec")
+    monkeypatch.setenv("SHEET_SECRET", "a-long-enough-secret")
+    monkeypatch.setattr(sheet, "poster", lambda url, secret: received.put)
+    with TestClient(main.app) as running:
+        running.post("/contact", json=JANE)
+        assert received.get(timeout=5)["name"] == "Jane"
+    assert "google-sheet" not in [thread.name for thread in threading.enumerate()]
 
 
 def test_second_decline_hands_over_and_the_ai_stops(support):

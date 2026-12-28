@@ -75,6 +75,16 @@ class ChatMessage(Base):
     )
 
 
+class Unsent(Base):
+    """A note that a conversation changed and the Google Sheet does not show it yet."""
+
+    __tablename__ = "unsent"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Not a foreign key: a deleted conversation still has to be removed from the sheet.
+    conversation_id: Mapped[str] = mapped_column(String(64))
+
+
 def open_database(url: str) -> sessionmaker:
     engine = create_engine(url, pool_pre_ping=True)
     Base.metadata.create_all(engine)

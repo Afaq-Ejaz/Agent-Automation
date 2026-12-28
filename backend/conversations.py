@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 import settings
 from answers import Message
-from database import ChatMessage, Conversation, open_database
+from database import ChatMessage, Conversation, Unsent, open_database
 
 _EMAIL = re.compile(r"[^\s@<>,;:()]+@[^\s@<>,;:()]+\.\w+")
 _PHONE = re.compile(r"\+?\(?\d(?:[ ().-]*\d){6,}")
@@ -40,6 +40,7 @@ def add_question(sessions, conversation_id: str | None, text: str) -> Turn:
         conversation = _get_or_start(session, conversation_id)
         earlier = list(conversation.messages)
         conversation.messages.append(ChatMessage(role="customer", text=text))
+        session.add(Unsent(conversation_id=conversation.id))
         return Turn(
             conversation.id,
             conversation.handed_over_at is not None,
@@ -57,6 +58,7 @@ def add_reply(sessions, conversation_id: str, status: str, text: str) -> None:
         conversation.messages.append(ChatMessage(role="assistant", status=status, text=text))
         if status == "escalated":
             _hand_over(conversation)
+            session.add(Unsent(conversation_id=conversation_id))
 
 
 def add_contact(sessions, conversation_id: str | None, name: str, email, phone) -> str:
@@ -64,6 +66,7 @@ def add_contact(sessions, conversation_id: str | None, name: str, email, phone) 
         conversation = _get_or_start(session, conversation_id)
         conversation.name, conversation.email, conversation.phone = name, email, phone
         _hand_over(conversation)
+        session.add(Unsent(conversation_id=conversation.id))
         return conversation.id
 
 
@@ -79,6 +82,7 @@ def delete_customer(sessions, who: str) -> int:
         ]
         for conversation in found:
             session.delete(conversation)
+            session.add(Unsent(conversation_id=conversation.id))
         return len(found)
 
 

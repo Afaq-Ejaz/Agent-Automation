@@ -2,6 +2,7 @@
 
 import logging
 import threading
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -15,6 +16,7 @@ from sqlalchemy import select
 
 import access
 import settings
+import sheet
 from ai import AIError, GeminiEmbedder, GeminiWriter, connect_for_chat
 from answers import HANDED_OVER, Reply, Status, answer_question
 from conversations import Turn, add_contact, add_question, add_reply, hide_contact_details
@@ -27,7 +29,18 @@ logging.basicConfig()
 log = logging.getLogger("support")
 log.setLevel(logging.INFO)  # so that the reason for each declined answer is shown
 settings.check_online()
-app = FastAPI(title="AI Customer Support Agent")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    wanted = settings.sheet()
+    stop = wanted and sheet.start(lambda: support().sessions, sheet.poster(*wanted))
+    yield
+    if stop:
+        stop()
+
+
+app = FastAPI(title="AI Customer Support Agent", lifespan=lifespan)
 
 MINUTE, DAY = 60, 24 * 60 * 60
 VISITOR_LIMITS = [(5, MINUTE), (25, DAY)]
@@ -86,7 +99,7 @@ class Source(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    # The frontend and n8n will branch on `status`, never on the answer's wording.
+    # The chat page branches on `status`, never on the answer's wording.
     status: Status
     answer: str
     sources: list[Source] = []
@@ -240,6 +253,7 @@ def chat(body: ChatRequest, request: Request) -> ChatResponse:
     except Exception:
         log.exception("Could not reply to a customer")
         reply = Reply("unavailable", UNAVAILABLE)
+    sheet.wake()
     return ChatResponse(
         status=reply.status,
         answer=reply.answer,
@@ -258,6 +272,7 @@ def contact(body: ContactRequest, request: Request) -> ChatResponse:
     conversation_id = add_contact(
         service.sessions, body.conversation_id, body.name, body.email, body.phone
     )
+    sheet.wake()
     return ChatResponse(status="escalated", answer=WAITING, conversation_id=conversation_id)
 
 

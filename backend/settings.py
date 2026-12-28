@@ -28,6 +28,19 @@ def admin_password() -> str:
     return os.getenv("ADMIN_PASSWORD", "").strip()
 
 
+def sheet() -> tuple[str, str] | None:
+    """The link and secret of the script in the owner's Google Sheet. Nothing set: no sheet."""
+    url, secret = os.getenv("SHEET_URL", "").strip(), os.getenv("SHEET_SECRET", "").strip()
+    if not url and not secret:
+        return None
+    # Customers' contact details go to this address, so a mistake here must not send them away.
+    if not (url.startswith("https://script.google.com/") and url.endswith("/exec")):
+        raise RuntimeError("SHEET_URL must be the web app link from Google, ending in /exec")
+    if len(secret) < 16:
+        raise RuntimeError("SHEET_SECRET must have at least 16 characters, as in the script")
+    return url, secret
+
+
 def check_online() -> None:
     """Refuse to start online if that would open the demo to everyone or lose its data."""
     if not os.getenv("RENDER"):

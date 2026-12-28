@@ -3,9 +3,9 @@
 Answers customer questions from a business's own documents, cites the passage it
 used, and declines when no document supports an answer.
 
-**Status:** working on Milestone 6 of 8. The chat page answers from the documents and hands
-over to a person, and the owner can change documents in the browser. It is not online yet, and
-the owner is not notified yet. The business, Larkfield Tutoring Academy, is fictional: this is a demo project.
+This is a demo project: the business, Larkfield Tutoring Academy, is fictional. The chat page
+answers from the documents and hands over to a person. The owner can change documents in the
+browser, and see enquiries in a Google Sheet.
 
 ## Run it (Windows)
 
@@ -65,6 +65,12 @@ Emails and phone numbers are removed from messages before they are sent to the A
 everything about a customer, use their email, phone number or conversation ID:
 
     .venv\Scripts\python backend\conversations.py delete jane@example.com
+
+## Enquiries in a Google Sheet
+
+Optional and free. Each conversation is one row in the owner's sheet, kept up to date, and the
+owner gets an email when a customer leaves their details. If Google is down, enquiries are kept
+and sent later. Setup: [docs/google-sheet.md](docs/google-sheet.md).
 
 ## Test it
 
